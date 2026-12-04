@@ -1,5 +1,7 @@
 # Caderno inteligente no BFA: onde entra e plano em etapas
 
+> **Situação em 4 de dezembro de 2026:** etapa 1 feita (caderno digitado com o verificador SymPy no navegador, sem inteligência artificial). Ver `src/caderno/README.md`. As etapas com modelos ficam para depois, por decisão do dono.
+
 Proposta de 4 de dezembro de 2026. Base: o repositório `atlas` (o bfa-main) e a descrição do protótipo `atlas-ink` (FastAPI e JavaScript puro). A pasta do protótipo fica no computador do fundador e não foi lida; quem for portar deve conferir `cas.py`, `llm.py` e `app.py` contra esta proposta.
 
 Termos usados (por extenso, uma vez):
