@@ -41,7 +41,7 @@ function semAcento(texto) {
 // Alguns textos vieram do Markdown com "\$"; na tela fica so "$".
 const limpar = (t) => String(t || '').replace(/\\\$/g, '$');
 
-export function montarBanco() {
+function montarBanco() {
   const banco = [];
   TRILHAS.forEach(({ key, rotulo, dados }) => {
     const titulosAula = {};
@@ -172,15 +172,6 @@ function CartaoQuestao({ q, resposta, onResponder, numero, destaque }) {
             <BfaIcon name="book" size={14} /> Estudar a aula: {q.aulaTitulo}
           </a>
         </div>
-      )}
-
-      {/\d/.test(q.pergunta) && (
-        <a
-          href={`#/caderno?exercicio=${encodeURIComponent(q.id)}`}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '1rem', fontSize: '0.875rem', fontWeight: 700, color: 'var(--primary)' }}
-        >
-          <BfaIcon name="pencil" size={14} /> Resolver no caderno, passo a passo
-        </a>
       )}
     </article>
   );

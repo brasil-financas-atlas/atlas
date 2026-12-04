@@ -5,9 +5,6 @@ import DisciplinaOverview, { ModuloIntroPage } from './pages/DisciplinaOverview'
 import AulaPage from './pages/AulaPage';
 import BrhsicPage, { Noticias, Sobre } from './pages/ExtraPages';
 import ExerciciosPage from './pages/ExerciciosPage';
-
-// O caderno carrega só quando aberto (traz o KaTeX e o verificador).
-const CadernoPage = React.lazy(() => import('./caderno/CadernoPage'));
 import AdminDashboard from './pages/AdminPages';
 import LoginPage from './pages/LoginPage';
 import ConfirmacaoPage from './pages/ConfirmacaoPage';
@@ -122,14 +119,6 @@ function App() {
       currentPath === '/ranking'
     ) {
       return <EmConstrucaoSection />;
-    }
-
-    if (currentPath === '/caderno') {
-      return (
-        <React.Suspense fallback={<div style={{ padding: '3rem 1.25rem', textAlign: 'center' }}>Abrindo o caderno...</div>}>
-          <CadernoPage />
-        </React.Suspense>
-      );
     }
 
     if (currentPath === '/exercicios') {
