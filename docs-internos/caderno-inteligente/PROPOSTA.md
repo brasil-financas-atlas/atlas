@@ -1,5 +1,7 @@
 # Caderno inteligente no BFA: onde entra e plano em etapas
 
+> **Atualização de 4 de dezembro de 2026:** a etapa 1 (caderno digitado, sem inteligência artificial) foi construída e depois **levada para o repositório `brasilatlas`**, em `sistema/apps/web/src/caderno/` (pedido de junção brasil-financas-atlas/brasilatlas#1). Neste repositório ela foi desfeita. Esta proposta fica como registro do desenho para o BFA.
+
 Proposta de 4 de dezembro de 2026. Base: o repositório `atlas` (o bfa-main) e a descrição do protótipo `atlas-ink` (FastAPI e JavaScript puro). A pasta do protótipo fica no computador do fundador e não foi lida; quem for portar deve conferir `cas.py`, `llm.py` e `app.py` contra esta proposta.
 
 Termos usados (por extenso, uma vez):
