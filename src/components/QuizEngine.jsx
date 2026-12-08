@@ -109,7 +109,7 @@ export function embaralharAlternativas(questao, semente) {
 
 const NOTA_MINIMA_CONCLUSAO = 70;
 
-function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
+function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl, onContagem }) {
   const { isAuthenticated, inlineEditActive, cmsData, updateLesson, isChief } = useContext(AdminContext);
 
   // Professor ou colaborador: as edições dele vão para aprovação e não mudam o
@@ -187,6 +187,12 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
     () => baseQuestions.map((q, i) => embaralharAlternativas(q, `${lessonId}#${i}`)),
     [baseQuestions, lessonId]
   );
+
+  // Avisa a página da aula quantas questões existem de fato, para os números
+  // das abas e botões acompanharem as edições (antes ficavam sempre em 5).
+  useEffect(() => {
+    if (onContagem) onContagem(quizQuestions.length);
+  }, [quizQuestions.length, onContagem]);
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
