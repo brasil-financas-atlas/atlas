@@ -357,7 +357,7 @@ async function submitPendingEdit(resourceType, resourceId, changesJson, authorNa
       console.warn('[BFA Supabase] Sugestão de edição sem sessão ativa — ignorada.');
       return false;
     }
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from('pending_edits')
       .insert({
         author_id: user?.id || null,
@@ -366,10 +366,13 @@ async function submitPendingEdit(resourceType, resourceId, changesJson, authorNa
         resource_id: resourceId,
         changes_json: changesJson,
         status: 'pending'
-      });
+      })
+      .select('id')
+      .single();
 
     if (error) throw error;
-    return true;
+    // Devolve o id do banco, para a pendência local apontar para a mesma linha.
+    return data?.id || true;
   } catch (err) {
     console.error('[BFA Supabase Pending Edit Error]:', err);
     return false;
@@ -385,6 +388,7 @@ async function fetchPendingEdits() {
     const { data, error } = await supabaseClient
       .from('pending_edits')
       .select('*')
+      .eq('status', 'pending') // aprovadas e rejeitadas não são mais pendência
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -402,18 +406,23 @@ async function updatePendingEditStatus(editId, status, notes = '') {
   if (!supabaseClient) return false;
   try {
     const user = (await supabaseClient.auth.getUser())?.data?.user;
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from('pending_edits')
       .update({
         status: status, // 'approved' | 'rejected'
         reviewed_by: user?.id || null,
-        review_notes: notes,
-        updated_at: new Date().toISOString()
+        review_notes: notes
+        // updated_at fica de fora: o banco só deixa gravar status, reviewed_by
+        // e review_notes, e o gatilho tocar_updated_at atualiza a data sozinho.
+        // Mandar updated_at fazia o banco recusar a aprovação inteira, e a
+        // pendência voltava a aparecer depois de recarregar.
       })
-      .eq('id', editId);
+      .eq('id', editId)
+      .select('id');
 
     if (error) throw error;
-    return true;
+    // Sem linha devolvida = a política barrou (conta sem permissão de admin).
+    return Array.isArray(data) && data.length > 0;
   } catch (err) {
     console.error('[BFA Supabase Update Pending Error]:', err);
     return false;
