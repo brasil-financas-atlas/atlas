@@ -110,14 +110,36 @@ export function embaralharAlternativas(questao, semente) {
 const NOTA_MINIMA_CONCLUSAO = 70;
 
 function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
-  const { isAuthenticated, inlineEditActive, cmsData, updateLesson } = useContext(AdminContext);
+  const { isAuthenticated, inlineEditActive, cmsData, updateLesson, isChief } = useContext(AdminContext);
+
+  // Professor ou colaborador: as edições dele vão para aprovação e não mudam o
+  // quiz publicado. Por isso ele edita em cima da própria versão mais nova que
+  // ainda espera aprovação. Antes ele editava sempre em cima das questões
+  // publicadas (5 na maioria das aulas): cada questão nova substituía a
+  // anterior, e parecia que o quiz não passava de 5.
+  const minhaVersaoPendente = useMemo(() => {
+    if (!isAuthenticated || isChief) return null;
+    const doQuiz = (cmsData?.pendingEdits || []).filter(e =>
+      (e.resourceType || e.resource_type) === 'lesson' &&
+      (e.resourceId || e.resource_id) === lessonId &&
+      (e.status || 'pending') === 'pending' &&
+      Array.isArray((e.changesJson || e.changes_json || {}).customQuiz)
+    );
+    if (doQuiz.length === 0) return null;
+    const maisNova = doQuiz.reduce((a, b) =>
+      (Date.parse(b.createdAt || b.created_at) || 0) > (Date.parse(a.createdAt || a.created_at) || 0) ? b : a
+    );
+    return (maisNova.changesJson || maisNova.changes_json).customQuiz;
+  }, [isAuthenticated, isChief, cmsData, lessonId]);
   const { saveQuizScore, getQuizScore, toggleLessonComplete, completedLessons } = useContext(ProgressContext);
 
   const baseQuestions = useMemo(() => {
     let rawList = null;
     // Lista do admin vale mesmo vazia: vazia quer dizer "apaguei todas", e não
     // "não mexi". Antes, apagar a última questão trazia de volta as originais.
-    if (Array.isArray(cmsData?.lessons?.[lessonId]?.customQuiz)) {
+    if (minhaVersaoPendente) {
+      rawList = minhaVersaoPendente;
+    } else if (Array.isArray(cmsData?.lessons?.[lessonId]?.customQuiz)) {
       rawList = cmsData.lessons[lessonId].customQuiz;
     } else if (cmsData?.quizzes?.[lessonId] && cmsData.quizzes[lessonId].length > 0) {
       rawList = cmsData.quizzes[lessonId];
@@ -157,7 +179,7 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
       seen.add(key);
       return true;
     });
-  }, [cmsData, lessonId, questions]);
+  }, [cmsData, lessonId, questions, minhaVersaoPendente]);
 
   // Versao exibida ao aluno: alternativas embaralhadas (semente = aula + indice).
   // A edicao do admin continua usando baseQuestions, na ordem original.
@@ -515,6 +537,11 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
           <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
             Questão {currentIdx + 1} de {quizQuestions.length}
           </div>
+          {minhaVersaoPendente && inlineEditActive && (
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+              Você está vendo sua versão, que aguarda aprovação. Os alunos ainda veem a publicada.
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
