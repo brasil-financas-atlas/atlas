@@ -115,7 +115,9 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
 
   const baseQuestions = useMemo(() => {
     let rawList = null;
-    if (cmsData?.lessons?.[lessonId]?.customQuiz && cmsData.lessons[lessonId].customQuiz.length > 0) {
+    // Lista do admin vale mesmo vazia: vazia quer dizer "apaguei todas", e não
+    // "não mexi". Antes, apagar a última questão trazia de volta as originais.
+    if (Array.isArray(cmsData?.lessons?.[lessonId]?.customQuiz)) {
       rawList = cmsData.lessons[lessonId].customQuiz;
     } else if (cmsData?.quizzes?.[lessonId] && cmsData.quizzes[lessonId].length > 0) {
       rawList = cmsData.quizzes[lessonId];
@@ -248,6 +250,94 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
 
   const { hapticTap, hapticSuccess, hapticError, hapticMilestone } = useHaptics();
 
+  // Formulário de questão (admin). Fica numa variável para aparecer também
+  // com o quiz vazio: antes, "Cadastrar Questão" não abria nada nesse caso.
+  const modalAdmin = showModal ? (
+    <div className="bfa-inline-editor-modal" onClick={() => setShowModal(false)}>
+      <div className="bfa-inline-editor-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '560px' }}>
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '1rem', color: 'var(--text-primary)' }}>
+          {editingQuestionIdx !== null ? 'Editar Questão do Quiz' : 'Nova Questão do Quiz'}
+        </h3>
+        <form onSubmit={handleSaveQuestion}>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+            Enunciado da Pergunta:
+          </label>
+          <textarea
+            value={qText}
+            onChange={(e) => setQText(e.target.value)}
+            rows={3}
+            style={{ width: '100%', padding: '0.65rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)', marginBottom: '1rem', outline: 'none' }}
+            required
+          />
+
+          <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
+            <input
+              type="text"
+              placeholder="Alternativa A"
+              value={optA}
+              onChange={(e) => setOptA(e.target.value)}
+              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+              required
+            />
+            <input
+              type="text"
+              placeholder="Alternativa B"
+              value={optB}
+              onChange={(e) => setOptB(e.target.value)}
+              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+              required
+            />
+            <input
+              type="text"
+              placeholder="Alternativa C"
+              value={optC}
+              onChange={(e) => setOptC(e.target.value)}
+              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+            />
+            <input
+              type="text"
+              placeholder="Alternativa D"
+              value={optD}
+              onChange={(e) => setOptD(e.target.value)}
+              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+              Alternativa Correta:
+            </label>
+            <select
+              value={correctIdx}
+              onChange={(e) => setCorrectIdx(e.target.value)}
+              style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+            >
+              <option value={0}>Alternativa A</option>
+              <option value={1}>Alternativa B</option>
+              <option value={2}>Alternativa C</option>
+              <option value={3}>Alternativa D</option>
+            </select>
+          </div>
+
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+            Explicação / Gabarito Comentado:
+          </label>
+          <textarea
+            value={qExpl}
+            onChange={(e) => setQExpl(e.target.value)}
+            rows={2}
+            style={{ width: '100%', padding: '0.65rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)', marginBottom: '1.25rem', outline: 'none' }}
+          />
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <button type="button" className="bfa-btn bfa-btn--ghost bfa-btn--sm" onClick={() => setShowModal(false)}>Cancelar</button>
+            <button type="submit" className="bfa-btn bfa-btn--verde bfa-btn--sm">Salvar Questão</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  ) : null;
+
   if (!quizQuestions || quizQuestions.length === 0) {
     return (
       <div style={{ backgroundColor: 'var(--bg-app)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', padding: '2rem', textAlign: 'center' }}>
@@ -264,6 +354,7 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
             + Cadastrar Questão (Admin)
           </button>
         )}
+        {modalAdmin}
       </div>
     );
   }
@@ -592,92 +683,7 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl }) {
         )}
       </div>
 
-      {/* Modal Admin */}
-      {showModal && (
-        <div className="bfa-inline-editor-modal" onClick={() => setShowModal(false)}>
-          <div className="bfa-inline-editor-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '560px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '1rem', color: 'var(--text-primary)' }}>
-              {editingQuestionIdx !== null ? 'Editar Questão do Quiz' : 'Nova Questão do Quiz'}
-            </h3>
-            <form onSubmit={handleSaveQuestion}>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                Enunciado da Pergunta:
-              </label>
-              <textarea
-                value={qText}
-                onChange={(e) => setQText(e.target.value)}
-                rows={3}
-                style={{ width: '100%', padding: '0.65rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)', marginBottom: '1rem', outline: 'none' }}
-                required
-              />
-
-              <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
-                <input
-                  type="text"
-                  placeholder="Alternativa A"
-                  value={optA}
-                  onChange={(e) => setOptA(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Alternativa B"
-                  value={optB}
-                  onChange={(e) => setOptB(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Alternativa C"
-                  value={optC}
-                  onChange={(e) => setOptC(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Alternativa D"
-                  value={optD}
-                  onChange={(e) => setOptD(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
-                />
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Alternativa Correta:
-                </label>
-                <select
-                  value={correctIdx}
-                  onChange={(e) => setCorrectIdx(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
-                >
-                  <option value={0}>Alternativa A</option>
-                  <option value={1}>Alternativa B</option>
-                  <option value={2}>Alternativa C</option>
-                  <option value={3}>Alternativa D</option>
-                </select>
-              </div>
-
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                Explicação / Gabarito Comentado:
-              </label>
-              <textarea
-                value={qExpl}
-                onChange={(e) => setQExpl(e.target.value)}
-                rows={2}
-                style={{ width: '100%', padding: '0.65rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-primary)', marginBottom: '1.25rem', outline: 'none' }}
-              />
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                <button type="button" className="bfa-btn bfa-btn--ghost bfa-btn--sm" onClick={() => setShowModal(false)}>Cancelar</button>
-                <button type="submit" className="bfa-btn bfa-btn--verde bfa-btn--sm">Salvar Questão</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {modalAdmin}
     </div>
   );
 }

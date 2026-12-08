@@ -124,9 +124,11 @@ export function AdminProvider({ children }) {
 
     const adotarSeMaisNovo = (publicado) => {
       if (cancelado || !publicado) return;
+      // As pendências vêm só da tabela pending_edits. Versões antigas do site
+      // publicavam a lista junto com o conteúdo, e ela ressuscitava daqui.
       setCmsData(local => (
         paraTempo(publicado.lastUpdated) >= paraTempo(local.lastUpdated)
-          ? normalizarCms(publicado)
+          ? { ...normalizarCms(publicado), pendingEdits: local.pendingEdits || [] }
           : local
       ));
     };
@@ -180,7 +182,8 @@ export function AdminProvider({ children }) {
 
       try {
         const pending = await comTempoLimite(sp.fetchPendingEdits());
-        if (!cancelado && Array.isArray(pending) && pending.length > 0) {
+        // Lista vazia também vale: limpa pendências velhas guardadas neste navegador.
+        if (!cancelado && Array.isArray(pending)) {
           setCmsData(prev => ({ ...prev, pendingEdits: normalizarPendentes(pending) }));
         }
       } catch (pErr) {
@@ -332,7 +335,7 @@ export function AdminProvider({ children }) {
       // Carrega pendências ao logar
       try {
         const pending = await comTempoLimite(sp.fetchPendingEdits());
-        if (pending && Array.isArray(pending) && pending.length > 0) {
+        if (Array.isArray(pending)) {
           const normalizedPending = pending.map(p => ({
             id: p.id,
             authorName: p.author_name || p.authorName || 'Colaborador',
@@ -381,7 +384,9 @@ export function AdminProvider({ children }) {
     setStatusPublicacao('publicando');
     setErroPublicacao('');
 
-    const res = await sp.saveSiteContent(cmsData);
+    // Pendências não vão para o conteúdo público: moram em pending_edits.
+    const { pendingEdits: _pendencias, ...conteudoPublico } = cmsData;
+    const res = await sp.saveSiteContent(conteudoPublico);
     if (res.success) {
       setStatusPublicacao('publicado');
       setTimeout(() => setStatusPublicacao('idle'), 4000);
@@ -542,12 +547,18 @@ export function AdminProvider({ children }) {
   };
 
   // Funções exclusivas do Admin Chief para aprovar/rejeitar edições
-  const approvePendingEdit = (editId) => {
+  // Só tira da lista depois que o banco confirmar. Antes a lista era limpa
+  // na tela mesmo quando o banco recusava, e a pendência voltava ao recarregar.
+  const approvePendingEdit = async (editId) => {
     const targetEdit = (cmsData.pendingEdits || []).find(e => e.id === editId || e._id === editId);
     if (!targetEdit) return;
 
     if (BfaSupabase && BfaSupabase.isConfigured()) {
-      BfaSupabase.updatePendingEditStatus(editId, 'approved');
+      const ok = await BfaSupabase.updatePendingEditStatus(editId, 'approved');
+      if (!ok) {
+        mostrarAviso('O banco não registrou a aprovação. Confira a conexão e tente de novo.');
+        return;
+      }
     }
 
     setCmsData(prev => {
@@ -590,9 +601,13 @@ export function AdminProvider({ children }) {
     });
   };
 
-  const rejectPendingEdit = (editId, reason = '') => {
+  const rejectPendingEdit = async (editId, reason = '') => {
     if (BfaSupabase && BfaSupabase.isConfigured()) {
-      BfaSupabase.updatePendingEditStatus(editId, 'rejected', reason);
+      const ok = await BfaSupabase.updatePendingEditStatus(editId, 'rejected', reason);
+      if (!ok) {
+        mostrarAviso('O banco não registrou a rejeição. Confira a conexão e tente de novo.');
+        return;
+      }
     }
 
     setCmsData(prev => comHorario({
