@@ -45,6 +45,9 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [inputVideoUrl, setInputVideoUrl] = useState('');
   const [activeTab, setActiveTab] = useState('teoria'); // 'teoria' | 'quiz' | 'forum'
+  // Quantas questões o quiz mostra de fato (contando as que a equipe incluiu ou
+  // apagou). Guardada junto com a aula para não mostrar o número da anterior.
+  const [contagemQuiz, setContagemQuiz] = useState({ aula: null, total: null });
   const activeLessonRef = useRef(null);
   const [shareToast, setShareToast] = useState(false);
 
@@ -482,6 +485,11 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
           } else if (aulaObj && aulaObj.quiz) {
             lessonQuestions = aulaObj.quiz;
           }
+          // Número exibido nas abas e botões: o que o quiz realmente mostra. A
+          // lista original da aula só vale até o quiz informar a contagem.
+          const totalQuestoes = contagemQuiz.aula === lessonId && contagemQuiz.total !== null
+            ? contagemQuiz.total
+            : lessonQuestions.length;
 
           return (
             <div>
@@ -551,7 +559,7 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
                   }}
                 >
                   <BfaIcon name="target" size={14} />
-                  <span>Exercícios ({lessonQuestions.length})</span>
+                  <span>Exercícios ({totalQuestoes})</span>
                 </button>
                 <button
                   type="button"
@@ -645,13 +653,13 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
                   
 
                   {/* Practice CTA Card leading to Quiz */}
-                  {lessonQuestions.length > 0 && (
+                  {totalQuestoes > 0 && (
                     <div style={{ marginTop: '3rem', padding: '2.5rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', textAlign: 'center' }}>
                       <h3 style={{ margin: '0 0 1rem 0', fontWeight: 700, color: 'var(--text-primary)', fontSize: '1.5rem', fontFamily: 'var(--font-display)' }}>
                         Pronto para testar sua retenção?
                       </h3>
                       <p style={{ margin: '0 0 2rem 0', color: 'var(--text-secondary)', fontSize: '1.125rem', maxWidth: '600px', marginLeft: 'auto', marginRight: 'auto' }}>
-                        Resolva os {lessonQuestions.length} exercícios práticos de fixação com cálculo passo a passo para consolidar o aprendizado.
+                        Resolva os {totalQuestoes} exercícios práticos de fixação com cálculo passo a passo para consolidar o aprendizado.
                       </p>
                       <button
                         type="button"
@@ -663,7 +671,7 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
                         }}
                       >
                         <BfaIcon name="target" size={16} />
-                        <span>Praticar Exercícios de Fixação ({lessonQuestions.length} Questões)</span>
+                        <span>Praticar Exercícios de Fixação ({totalQuestoes} {totalQuestoes === 1 ? 'Questão' : 'Questões'})</span>
                       </button>
                     </div>
                   )}
@@ -671,8 +679,9 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
               )}
 
               {/* TAB 2: QUIZ */}
-              {/* O quiz fica montado (so escondido) para nao perder o progresso ao trocar de aba */}
-              {lessonQuestions.length > 0 || activeTab === 'quiz' ? (
+              {/* O quiz fica montado (so escondido) para nao perder o progresso ao
+                  trocar de aba, e para informar a contagem real de questoes. */}
+              {(
                 <div id="quiz-section" style={{ marginTop: '1.5rem', display: activeTab === 'quiz' ? 'block' : 'none' }}>
                   <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <button
@@ -687,18 +696,21 @@ function AulaPage({ subjectKey, moduloSlug, aulaSlug }) {
                       <span>← Voltar para a Teoria</span>
                     </button>
                     <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 600 }}>
-                      {lessonQuestions.length} Questões Disponíveis
+                      {totalQuestoes} {totalQuestoes === 1 ? 'Questão Disponível' : 'Questões Disponíveis'}
                     </span>
                   </div>
                   <QuizEngine
                     key={lessonId}
                     questions={lessonQuestions}
                     lessonId={lessonId}
+                    onContagem={(total) => setContagemQuiz(prev => (
+                      prev.aula === lessonId && prev.total === total ? prev : { aula: lessonId, total }
+                    ))}
                     onBackToTheory={() => setActiveTab('teoria')}
                     nextLessonUrl={nextAula ? `#/${subjectKey}/${nextAula.moduloSlug}/${nextAula.slug}` : null}
                   />
                 </div>
-              ) : null}
+              )}
 
               {/* TAB 3: FORUM */}
               {activeTab === 'forum' && (
