@@ -561,8 +561,28 @@ export function AdminProvider({ children }) {
       }
     }
 
+    // Cada questão que o colaborador cadastra gera uma versão nova do quiz
+    // inteiro, que já inclui as anteriores. Aprovada uma versão, as mais velhas
+    // do mesmo quiz ficam sem sentido: aprovar uma delas depois apagaria
+    // questões. Elas são fechadas junto, com uma observação.
+    const tipo = (e) => e.resourceType || e.resource_type;
+    const alvo = (e) => e.resourceId || e.resource_id;
+    const ehQuiz = (e) => Array.isArray((e.changesJson || e.changes_json || {}).customQuiz);
+    const quando = (e) => Date.parse(e.createdAt || e.created_at) || 0;
+    const superadas = ehQuiz(targetEdit)
+      ? (cmsData.pendingEdits || []).filter(e =>
+          e.id !== editId && tipo(e) === 'lesson' && alvo(e) === alvo(targetEdit) &&
+          ehQuiz(e) && quando(e) <= quando(targetEdit))
+      : [];
+    const idsSuperadas = new Set(superadas.map(e => e.id));
+    if (superadas.length && BfaSupabase && BfaSupabase.isConfigured()) {
+      await Promise.all(superadas.map(e =>
+        BfaSupabase.updatePendingEditStatus(e.id, 'rejected', 'Substituída por uma versão mais nova do mesmo quiz, já aprovada.')
+      ));
+    }
+
     setCmsData(prev => {
-      const remainingPending = (prev.pendingEdits || []).filter(e => e.id !== editId && e._id !== editId);
+      const remainingPending = (prev.pendingEdits || []).filter(e => e.id !== editId && e._id !== editId && !idsSuperadas.has(e.id));
 
       const resType = targetEdit.resourceType || targetEdit.resource_type;
       const resId = targetEdit.resourceId || targetEdit.resource_id;
