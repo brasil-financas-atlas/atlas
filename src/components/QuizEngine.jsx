@@ -260,7 +260,19 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl, onCont
       updateLesson(lessonId, { customQuiz: updatedList });
     }
 
+    // Questão nova: o editor vai direto para ela, em vez de procurar no fim.
+    if (editingQuestionIdx === null) irParaQuestao(updatedList.length - 1);
+
     setShowModal(false);
+  };
+
+  // Navegação livre do editor: pula para qualquer questão sem responder as
+  // anteriores. Limpa a resposta marcada para a questão abrir do zero.
+  const irParaQuestao = (idx) => {
+    setCurrentIdx(Math.max(0, idx));
+    setSelectedOption(null);
+    setSubmitted(false);
+    setFinished(false);
   };
 
   const handleDeleteQuestion = (idx) => {
@@ -586,6 +598,60 @@ function QuizEngine({ questions, lessonId, onBackToTheory, nextLessonUrl, onCont
       <div style={{ height: '4px', width: '100%', background: 'var(--bg-surface)', borderRadius: '999px', overflow: 'hidden', marginBottom: '1.75rem' }}>
         <div style={{ height: '100%', width: `${((currentIdx + (submitted ? 1 : 0)) / quizQuestions.length) * 100}%`, background: 'var(--track-math)', transition: 'width 0.3s ease' }} />
       </div>
+
+      {/* Navegação do editor: só aparece no modo de edição */}
+      {isAuthenticated && inlineEditActive && (
+        <div
+          aria-label="Navegação entre questões (edição)"
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', padding: '0.6rem 0.75rem', marginBottom: '1.25rem', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+        >
+          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)', marginRight: '0.25rem' }}>Ir para:</span>
+          <button
+            type="button"
+            className="bfa-btn bfa-btn--ghost bfa-btn--sm"
+            onClick={() => irParaQuestao(currentIdx - 1)}
+            disabled={currentIdx === 0}
+            aria-label="Questão anterior"
+            style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }}
+          >
+            ← Anterior
+          </button>
+          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+            {quizQuestions.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => irParaQuestao(i)}
+                aria-label={`Ir para a questão ${i + 1}`}
+                aria-current={i === currentIdx ? 'true' : undefined}
+                style={{
+                  minWidth: '1.9rem', height: '1.9rem', padding: '0 0.35rem',
+                  borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+                  fontSize: '0.75rem', fontWeight: 700,
+                  border: i === currentIdx ? '1px solid var(--track-math)' : '1px solid var(--border-color)',
+                  background: i === currentIdx ? 'var(--track-math)' : 'var(--bg-app)',
+                  color: i === currentIdx ? '#FFFFFF' : 'var(--text-primary)'
+                }}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="bfa-btn bfa-btn--ghost bfa-btn--sm"
+            onClick={() => irParaQuestao(currentIdx + 1)}
+            disabled={currentIdx >= quizQuestions.length - 1}
+            aria-label="Próxima questão"
+            style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem' }}
+          >
+            Próxima →
+          </button>
+          <span style={{ flexBasis: '100%', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+            Resposta certa desta questão: <strong style={{ color: 'var(--text-primary)' }}>{String.fromCharCode(65 + currentQ.correta)}) {currentQ.alternativas[currentQ.correta]}</strong>
+          </span>
+        </div>
+      )}
 
       {/* Pergunta */}
       <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
